@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>座談会 交流くじ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap');
+
+  :root {
+    --bg1: #1b2a4a;
+    --bg2: #2d4370;
+    --gold: #f5c542;
+    --cream: #fdf6e3;
+    --blue: #3d8bff;
+    --yellow: #ffca3a;
+    --red: #ff5a5f;
+    --ink: #14203a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    background: radial-gradient(ellipse at 50% 30%, var(--bg2), var(--bg1) 70%);
+    color: var(--cream);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* soft confetti dots background */
+  .backdrop {
+    position: absolute; inset: 0; z-index: 0;
+    overflow: hidden; pointer-events: none;
+  }
+  .backdrop span {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    opacity: 0.12;
+  }
+
+  .stage {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column; align-items: center;
+    width: 100%;
+    padding: 0 4vw;
+  }
+
+  .eyebrow {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    letter-spacing: 0.35em;
+    font-size: clamp(14px, 2.2vw, 26px);
+    color: var(--gold);
+    margin-bottom: 1.2vh;
+    padding-left: 0.35em;
+  }
+
+  .headline {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-weight: 900;
+    font-size: clamp(28px, 5vw, 64px);
+    color: var(--cream);
+    margin-bottom: 3vh;
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  /* the big draw window */
+  .window {
+    background: linear-gradient(180deg, #ffffff, #f2ecd6);
+    border: 6px solid var(--gold);
+    border-radius: 32px;
+    box-shadow: 0 18px 60px rgba(0,0,0,.45), inset 0 0 0 3px rgba(255,255,255,.6);
+    padding: clamp(20px, 4vh, 48px) clamp(30px, 6vw, 90px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: min(78vw, 720px);
+    position: relative;
+  }
+
+  .num-label {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: clamp(16px, 2.4vw, 30px);
+    color: #8a6d1e;
+    letter-spacing: 0.3em;
+    padding-left: 0.3em;
+    margin-bottom: 0.5vh;
+  }
+
+  .number {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-weight: 900;
+    font-size: clamp(120px, 26vw, 340px);
+    line-height: 0.95;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    transition: transform .08s ease;
+  }
+  .number.pop { animation: pop .5s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop {
+    0% { transform: scale(.4); }
+    60% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  .theme {
+    margin-top: 2vh;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-weight: 900;
+    font-size: clamp(22px, 4vw, 52px);
+    padding: 0.35em 1.1em;
+    border-radius: 999px;
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  .theme.show { animation: rise .5s ease forwards; }
+  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
+
+  .theme .dot {
+    width: 0.55em; height: 0.55em; border-radius: 50%;
+    background: rgba(255,255,255,.85);
+  }
+  .theme .sub {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-weight: 700;
+    font-size: 0.5em;
+    opacity: .95;
+  }
+
+  .theme.blue   { background: var(--blue); }
+  .theme.yellow { background: var(--yellow); color: var(--ink); }
+  .theme.yellow .dot { background: rgba(0,0,0,.35); }
+  .theme.red    { background: var(--red); }
+
+  /* controls */
+  .controls {
+    z-index: 2;
+    margin-top: 4vh;
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-weight: 900;
+    cursor: pointer;
+    border: none;
+    border-radius: 999px;
+    transition: transform .12s ease, box-shadow .12s ease, opacity .2s;
+  }
+  button:active { transform: translateY(2px) scale(.99); }
+
+  .draw-btn {
+    font-size: clamp(22px, 3.4vw, 40px);
+    padding: 0.6em 1.8em;
+    color: var(--ink);
+    background: linear-gradient(180deg, #ffe08a, var(--gold));
+    box-shadow: 0 10px 0 #c99a1c, 0 16px 30px rgba(0,0,0,.35);
+    letter-spacing: 0.08em;
+  }
+  .draw-btn:active { box-shadow: 0 4px 0 #c99a1c, 0 8px 18px rgba(0,0,0,.35); }
+  .draw-btn:disabled {
+    opacity: .45; cursor: default; box-shadow: 0 6px 0 #8a7a4a;
+    filter: grayscale(.3);
+  }
+
+  .reset-btn {
+    font-size: clamp(14px, 1.8vw, 20px);
+    padding: 0.6em 1.4em;
+    color: var(--cream);
+    background: rgba(255,255,255,.12);
+    border: 2px solid rgba(255,255,255,.35);
+  }
+  .reset-btn:hover { background: rgba(255,255,255,.2); }
+
+  /* progress dots for 6 draws */
+  .progress {
+    z-index: 2;
+    margin-top: 2.5vh;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .progress .pip {
+    width: clamp(16px, 2vw, 24px);
+    height: clamp(16px, 2vw, 24px);
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.4);
+    background: transparent;
+    transition: all .3s;
+  }
+  .progress .pip.done {
+    background: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 0 14px rgba(245,197,66,.7);
+  }
+
+  .drawn-list {
+    z-index: 2;
+    margin-top: 1.6vh;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: clamp(13px, 1.7vw, 20px);
+    color: rgba(253,246,227,.75);
+    letter-spacing: 0.08em;
+    min-height: 1.4em;
+    text-align: center;
+  }
+
+  .done-msg {
+    z-index: 2;
+    margin-top: 2vh;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-weight: 900;
+    font-size: clamp(20px, 3vw, 36px);
+    color: var(--gold);
+    opacity: 0;
+    transition: opacity .5s;
+  }
+  .done-msg.show { opacity: 1; }
+
+  /* confetti burst */
+  .confetti-piece {
+    position: fixed; z-index: 5; width: 12px; height: 18px;
+    top: -30px; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <div class="backdrop" id="backdrop"></div>
+
+  <div class="stage">
+    <div class="eyebrow">交流座談会</div>
+    <div class="headline">きょうの語り手は…？</div>
+
+    <div class="window">
+      <div class="num-label">ＮＯ．</div>
+      <div class="number" id="number">--</div>
+      <div class="theme" id="theme"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="draw-btn" id="drawBtn">🥁 くじを引く</button>
+    <button class="reset-btn" id="resetBtn">リセット</button>
+  </div>
+
+  <div class="progress" id="progress"></div>
+  <div class="drawn-list" id="drawnList">これまで： なし</div>
+  <div class="done-msg" id="doneMsg">6人ぶん、出そろいました！</div>
+
+<script>
+  // ==== 設定：ここを書き換えればテーマ文言を変更できます ====
+  const MAX_NUMBER = 30;   // 番号の最大値（1〜30）
+  const DRAW_COUNT = 6;    // 引く回数（人数）
+  const THEMES = [
+    { key: 'blue',   label: '青', text: '最近撮った一枚' },
+    { key: 'yellow', label: '黄', text: 'ご近所の好きなところ' },
+    { key: 'red',    label: '赤', text: 'やってみたいこと' },
+  ];
+  // =========================================================
+
+  const numberEl  = document.getElementById('number');
+  const themeEl   = document.getElementById('theme');
+  const drawBtn   = document.getElementById('drawBtn');
+  const resetBtn  = document.getElementById('resetBtn');
+  const progress  = document.getElementById('progress');
+  const drawnList = document.getElementById('drawnList');
+  const doneMsg   = document.getElementById('doneMsg');
+
+  let used = [];        // 出た番号
+  let rolling = false;
+
+  // progress pips
+  function buildPips() {
+    progress.innerHTML = '';
+    for (let i = 0; i < DRAW_COUNT; i++) {
+      const p = document.createElement('div');
+      p.className = 'pip';
+      progress.appendChild(p);
+    }
+  }
+  function updatePips() {
+    [...progress.children].forEach((p, i) => {
+      p.classList.toggle('done', i < used.length);
+    });
+  }
+
+  function remainingNumbers() {
+    const all = [];
+    for (let n = 1; n <= MAX_NUMBER; n++) if (!used.includes(n)) all.push(n);
+    return all;
+  }
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function draw() {
+    if (rolling) return;
+    if (used.length >= DRAW_COUNT) return;
+    const pool = remainingNumbers();
+    if (pool.length === 0) return;
+
+    rolling = true;
+    drawBtn.disabled = true;
+    themeEl.className = 'theme';   // hide theme during roll
+    themeEl.innerHTML = '';
+
+    startRoll();   // ドラムロール音スタート
+
+    const finalNum = pick(pool);
+    const finalTheme = pick(THEMES);
+
+    // drum-roll: rapid number flicker, slowing down
+    let elapsed = 0;
+    const total = 2200;
+    let delay = 55;
+
+    function tick() {
+      numberEl.textContent = pick(pool);
+      elapsed += delay;
+      // ease out: gradually increase delay
+      delay = 55 + Math.pow(elapsed / total, 3) * 260;
+
+      if (elapsed < total) {
+        setTimeout(tick, delay);
+      } else {
+        reveal(finalNum, finalTheme);
+      }
+    }
+    tick();
+  }
+
+  function reveal(num, theme) {
+    numberEl.textContent = num;
+    numberEl.classList.remove('pop');
+    void numberEl.offsetWidth;
+    numberEl.classList.add('pop');
+
+    themeEl.className = 'theme ' + theme.key;
+    themeEl.innerHTML =
+      '<span class="dot"></span>' +
+      '<span>' + theme.label + '</span>' +
+      '<span class="sub">' + theme.text + '</span>';
+    void themeEl.offsetWidth;
+    themeEl.classList.add('show');
+
+    fanfare();   // 当選ファンファーレ
+
+    used.push(num);
+    updatePips();
+    drawnList.textContent = 'これまで： ' + used.join('、') + ' 番';
+
+    burstConfetti();
+
+    rolling = false;
+    if (used.length >= DRAW_COUNT) {
+      drawBtn.disabled = true;
+      drawBtn.textContent = 'おしまい';
+      doneMsg.classList.add('show');
+    } else {
+      drawBtn.disabled = false;
+    }
+  }
+
+  function reset() {
+    stopRoll();
+    used = [];
+    rolling = false;
+    numberEl.textContent = '--';
+    numberEl.classList.remove('pop');
+    themeEl.className = 'theme';
+    themeEl.innerHTML = '';
+    drawBtn.disabled = false;
+    drawBtn.textContent = '🥁 くじを引く';
+    doneMsg.classList.remove('show');
+    drawnList.textContent = 'これまで： なし';
+    buildPips();
+  }
+
+  // ===== 音（Web Audio でその場合成。外部ファイル不要）=====
+  let audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  // 一発の太鼓っぽい打撃音
+  function drumHit(time, gain) {
+    const ctx = audioCtx; if (!ctx) return;
+    // ノイズ成分（バチっという質感）
+    const dur = 0.09;
+    const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random()*2 - 1) * Math.pow(1 - i/data.length, 2);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const nf = ctx.createBiquadFilter();
+    nf.type = 'bandpass'; nf.frequency.value = 1800; nf.Q.value = 0.7;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(gain * 0.5, time);
+    ng.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    noise.connect(nf).connect(ng).connect(ctx.destination);
+    noise.start(time); noise.stop(time + dur);
+
+    // 低い胴鳴り
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(160, time);
+    osc.frequency.exponentialRampToValueAtTime(75, time + 0.12);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(gain, time);
+    og.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+    osc.connect(og).connect(ctx.destination);
+    osc.start(time); osc.stop(time + 0.16);
+  }
+
+  // 単音（ファンファーレ用）
+  function tone(freq, time, dur, gain, type) {
+    const ctx = audioCtx; if (!ctx) return;
+    const osc = ctx.createOscillator();
+    osc.type = type || 'triangle';
+    osc.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(gain, time + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(time); osc.stop(time + dur + 0.02);
+  }
+
+  // ドラムロール：ゆっくり→加速→当選の直前まで
+  let rollTimer = null;
+  function startRoll() {
+    const ctx = getCtx(); if (!ctx) return;
+    stopRoll();
+    let t = ctx.currentTime + 0.02;
+    let interval = 0.14;       // 最初はゆっくり
+    const totalDur = 2.2;
+    const end = t + totalDur;
+    // 予約方式でだんだん詰めていく
+    while (t < end) {
+      const progress = 1 - (end - t) / totalDur;
+      const g = 0.18 + progress * 0.22;
+      drumHit(t, g);
+      interval = 0.14 - Math.pow(progress, 1.5) * 0.11; // 0.14 → 0.03 くらい
+      t += interval;
+    }
+  }
+  function stopRoll() {
+    if (rollTimer) { clearInterval(rollTimer); rollTimer = null; }
+  }
+
+  // 当選ファンファーレ「ジャーン♪」
+  function fanfare() {
+    const ctx = getCtx(); if (!ctx) return;
+    const t = ctx.currentTime + 0.03;
+    // 上がっていく分散和音
+    tone(523.25, t,        0.18, 0.25, 'triangle'); // C5
+    tone(659.25, t + 0.09, 0.18, 0.25, 'triangle'); // E5
+    tone(783.99, t + 0.18, 0.30, 0.28, 'triangle'); // G5
+    tone(1046.5, t + 0.30, 0.55, 0.30, 'triangle'); // C6
+    // 締めの太鼓
+    drumHit(t + 0.30, 0.5);
+  }
+
+  // confetti
+  const COLORS = ['#f5c542', '#3d8bff', '#ffca3a', '#ff5a5f', '#fdf6e3', '#7ee787'];
+  function burstConfetti() {
+    const n = 60;
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.left = (10 + Math.random() * 80) + 'vw';
+      c.style.background = COLORS[Math.floor(Math.random() * COLORS.length)];
+      c.style.transform = 'rotate(' + (Math.random()*360) + 'deg)';
+      c.style.borderRadius = Math.random() > .5 ? '2px' : '50%';
+      document.body.appendChild(c);
+      const fall = 700 + Math.random() * 900;
+      const drift = (Math.random() - 0.5) * 260;
+      c.animate([
+        { transform: c.style.transform + ' translate(0,0)', opacity: 1 },
+        { transform: 'translate(' + drift + 'px,' + fall + 'px) rotate(' + (Math.random()*720) + 'deg)', opacity: 0 }
+      ], { duration: 1400 + Math.random()*800, easing: 'cubic-bezier(.3,.7,.5,1)' });
+      setTimeout(() => c.remove(), 2400);
+    }
+  }
+
+  // decorative backdrop dots
+  (function fillBackdrop(){
+    const bd = document.getElementById('backdrop');
+    for (let i = 0; i < 40; i++) {
+      const s = document.createElement('span');
+      s.style.left = Math.random()*100 + 'vw';
+      s.style.top = Math.random()*100 + 'vh';
+      s.style.background = COLORS[Math.floor(Math.random()*COLORS.length)];
+      const sc = 0.5 + Math.random()*2.5;
+      s.style.transform = 'scale(' + sc + ')';
+      bd.appendChild(s);
+    }
+  })();
+
+  drawBtn.addEventListener('click', draw);
+  resetBtn.addEventListener('click', reset);
+  // spacebar to draw
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); draw(); }
+  });
+
+  buildPips();
+</script>
+</body>
+</html>
